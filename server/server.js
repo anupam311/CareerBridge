@@ -6,6 +6,7 @@ import dns from "node:dns";
 import connectDB from "./config/db.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
+import candidateRoutes from "./routes/candidateRoutes.js";
 
 dotenv.config();
 
@@ -37,8 +38,9 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Authentication routes
+// Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/candidate", candidateRoutes);
 
 // Error handling
 app.use(errorMiddleware);
