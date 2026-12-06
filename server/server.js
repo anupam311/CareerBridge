@@ -12,6 +12,8 @@ import companyRoutes from "./routes/companyRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import publicJobRoutes from "./routes/publicJobRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
+import employerApplicationRoutes from "./routes/employerApplicationRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 
 dotenv.config();
 
@@ -50,6 +52,8 @@ app.use("/api/employer", companyRoutes);
 app.use("/api/jobs", publicJobRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
+app.use("/api/employer", employerApplicationRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // Error handling
 app.use(errorMiddleware);
