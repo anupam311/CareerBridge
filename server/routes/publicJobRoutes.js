@@ -15,7 +15,7 @@ router.get("/:id", (req, res, next) => {
         return next();
     }
 
-    next();
-}, getPublicJobById);
+    return getPublicJobById(req, res, next);
+});
 
 export default router;

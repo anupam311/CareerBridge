@@ -14,6 +14,7 @@ import publicJobRoutes from "./routes/publicJobRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 import employerApplicationRoutes from "./routes/employerApplicationRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 dotenv.config();
 
@@ -54,6 +55,15 @@ app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/employer", employerApplicationRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin", adminRoutes);
+
+// Handle unknown API routes
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: `Route not found: ${req.method} ${req.originalUrl}`
+    });
+});
 
 // Error handling
 app.use(errorMiddleware);
