@@ -5,9 +5,11 @@ import dns from "node:dns";
 
 import connectDB from "./config/db.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
+
 import authRoutes from "./routes/authRoutes.js";
 import candidateRoutes from "./routes/candidateRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
+import jobRoutes from "./routes/jobRoutes.js";
 
 dotenv.config();
 
@@ -43,6 +45,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/candidate", candidateRoutes);
 app.use("/api/employer", companyRoutes);
+app.use("/api/jobs", jobRoutes);
 
 // Error handling
 app.use(errorMiddleware);
