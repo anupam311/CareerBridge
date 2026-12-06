@@ -22,4 +22,77 @@ function ApplicationRow({application}) { const job=application.job||{}; return <
 
 function EmployerJobRow({job}) { return <div className="employer-job-row"><div className="employer-job-info"><b>{job.title}</b><span>{job.type} · {job.location||"Remote / unspecified"}</span></div><StatusBadge status={job.status}/><Link className="icon-button" title="View applicants" to={`/employer/jobs/${getId(job)}/applicants`}><Users size={17}/></Link></div>; }
 
-export { Field, PageTitle, StatCard, Loading, Empty, Notice, StatusBadge, Feature, ApplicationRow, EmployerJobRow };
+function Pagination({
+    currentPage = 1,
+    totalPages = 1,
+    onPageChange
+}) {
+    if (totalPages <= 1) return null;
+
+    const pages = [];
+    const start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, currentPage + 2);
+
+    for (let i = start; i <= end; i++) {
+        pages.push(i);
+    }
+
+    return (
+        <div className="pagination">
+            <button
+                type="button"
+                disabled={currentPage === 1}
+                onClick={() => onPageChange(currentPage - 1)}
+            >
+                Previous
+            </button>
+
+            {start > 1 && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => onPageChange(1)}
+                    >
+                        1
+                    </button>
+                    {start > 2 && <span>...</span>}
+                </>
+            )}
+
+            {pages.map((pageNumber) => (
+                <button
+                    type="button"
+                    key={pageNumber}
+                    className={
+                        currentPage === pageNumber ? "active" : ""
+                    }
+                    onClick={() => onPageChange(pageNumber)}
+                >
+                    {pageNumber}
+                </button>
+            ))}
+
+            {end < totalPages && (
+                <>
+                    {end < totalPages - 1 && <span>...</span>}
+                    <button
+                        type="button"
+                        onClick={() => onPageChange(totalPages)}
+                    >
+                        {totalPages}
+                    </button>
+                </>
+            )}
+
+            <button
+                type="button"
+                disabled={currentPage === totalPages}
+                onClick={() => onPageChange(currentPage + 1)}
+            >
+                Next
+            </button>
+        </div>
+    );
+}
+
+export { Field, PageTitle, StatCard, Loading, Empty, Notice, StatusBadge, Feature, ApplicationRow, EmployerJobRow, Pagination};

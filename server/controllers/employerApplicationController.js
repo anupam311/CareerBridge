@@ -3,6 +3,10 @@ import Company from "../models/Company.js";
 import Job from "../models/Job.js";
 import CandidateProfile from "../models/CandidateProfile.js";
 import Notification from "../models/Notification.js";
+import {
+    getPagination,
+    getPaginationMetadata
+} from "../utils/pagination.js";
 
 export const getJobApplicants = async (req, res) => {
     try {
@@ -29,24 +33,50 @@ export const getJobApplicants = async (req, res) => {
             });
         }
 
-        const applications = await Application.find({
+        const { page, limit, skip } = getPagination(req.query);
+
+        const filter = {
             job: job._id
-        })
-            .populate("candidate", "name email")
-            .sort({ appliedAt: -1 });
+        };
 
-        const applicants = await Promise.all(
-            applications.map(async (application) => {
-                const profile = await CandidateProfile.findOne({
-                    user: application.candidate._id
-                });
+        const [applications, totalApplicants] = await Promise.all([
+            Application.find(filter)
+                .populate("candidate", "name email")
+                .sort({ appliedAt: -1 })
+                .skip(skip)
+                .limit(limit),
 
-                return {
-                    ...application.toObject(),
-                    candidateProfile: profile
-                };
-            })
+            Application.countDocuments(filter)
+        ]);
+
+        // Retrieve profiles only for candidates on the current page.
+        const candidateIds = applications
+            .filter(application => application.candidate)
+            .map(application => application.candidate._id);
+
+        const profiles = await CandidateProfile.find({
+            user: { $in: candidateIds }
+        });
+
+        const profileMap = new Map(
+            profiles.map(profile => [
+                profile.user.toString(),
+                profile
+            ])
         );
+
+        const applicants = applications.map(application => {
+            const applicationObject = application.toObject();
+
+            const candidateId = application.candidate?._id?.toString();
+
+            return {
+                ...applicationObject,
+                candidateProfile: candidateId
+                    ? profileMap.get(candidateId) || null
+                    : null
+            };
+        });
 
         return res.status(200).json({
             success: true,
@@ -54,8 +84,14 @@ export const getJobApplicants = async (req, res) => {
                 id: job._id,
                 title: job.title
             },
-            count: applicants.length,
-            applicants
+            count: totalApplicants,
+            totalApplicants,
+            applicants,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalApplicants
+            )
         });
 
     } catch (error) {

@@ -2,6 +2,10 @@ import User from "../models/User.js";
 import Company from "../models/Company.js";
 import Job from "../models/Job.js";
 import Application from "../models/Application.js";
+import {
+    getPagination,
+    getPaginationMetadata
+} from "../utils/pagination.js";
 
 export const getAdminStats = async (req, res) => {
     try {
@@ -52,11 +56,7 @@ export const getAdminStats = async (req, res) => {
 
 export const getAllUsers = async (req, res) => {
     try {
-        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-        const limit = Math.min(
-            50,
-            Math.max(1, parseInt(req.query.limit, 10) || 10)
-        );
+        const { page, limit, skip } = getPagination(req.query);
 
         const filter = {};
 
@@ -80,17 +80,21 @@ export const getAllUsers = async (req, res) => {
             User.find(filter)
                 .select("name email role isActive createdAt")
                 .sort({ createdAt: -1 })
-                .skip((page - 1) * limit)
+                .skip(skip)
                 .limit(limit),
+
             User.countDocuments(filter)
         ]);
 
         return res.status(200).json({
             success: true,
             totalUsers,
-            currentPage: page,
-            totalPages: Math.ceil(totalUsers / limit),
-            users
+            users,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalUsers
+            )
         });
 
     } catch (error) {
@@ -173,6 +177,8 @@ export const updateUserStatus = async (req, res) => {
 
 export const getAllCompanies = async (req, res) => {
     try {
+        const { page, limit, skip } = getPagination(req.query);
+
         const filter = {};
 
         if (
@@ -183,14 +189,26 @@ export const getAllCompanies = async (req, res) => {
             filter.verificationStatus = req.query.status;
         }
 
-        const companies = await Company.find(filter)
-            .populate("owner", "name email")
-            .sort({ createdAt: -1 });
+        const [companies, totalCompanies] = await Promise.all([
+            Company.find(filter)
+                .populate("owner", "name email")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Company.countDocuments(filter)
+        ]);
 
         return res.status(200).json({
             success: true,
-            count: companies.length,
-            companies
+            count: totalCompanies,
+            totalCompanies,
+            companies,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalCompanies
+            )
         });
 
     } catch (error) {
@@ -257,14 +275,30 @@ export const updateCompanyVerification = async (req, res) => {
 
 export const getAllJobs = async (req, res) => {
     try {
-        const jobs = await Job.find()
-            .populate("company", "name location verificationStatus")
-            .sort({ createdAt: -1 });
+        const { page, limit, skip } = getPagination(req.query);
+
+        const filter = {};
+
+        const [jobs, totalJobs] = await Promise.all([
+            Job.find(filter)
+                .populate("company", "name location verificationStatus")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Job.countDocuments(filter)
+        ]);
 
         return res.status(200).json({
             success: true,
-            count: jobs.length,
-            jobs
+            count: totalJobs,
+            totalJobs,
+            jobs,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalJobs
+            )
         });
 
     } catch (error) {

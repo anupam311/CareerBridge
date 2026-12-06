@@ -4,7 +4,7 @@ import { ArrowRight, BriefcaseBusiness, Building2, Filter, Search, ShieldCheck, 
 import api, { getErrorMessage, unwrap } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 import { getId, listFrom, money, dateText, roleHome } from "../utils.js";
-import { Field, Loading, Empty, Notice, Feature } from "../components/UI.jsx";
+import { Field, Loading, Empty, Notice, Feature, Pagination } from "../components/UI.jsx";
 
 function HomePage() {
   const [featured, setFeatured] = useState([]);
@@ -12,13 +12,205 @@ function HomePage() {
   return <><section className="hero"><div className="container hero-grid"><div className="hero-copy"><div className="eyebrow"><Sparkles size={15}/> YOUR NEXT CHAPTER STARTS HERE</div><h1>Find work that<br/><span>moves you forward.</span></h1><p className="hero-subtitle">Discover meaningful jobs and internships. Connect with teams that value your potential and take the next step in your career.</p><form className="hero-search" onSubmit={(e)=>{e.preventDefault();window.location.href=`/jobs?q=${encodeURIComponent(e.currentTarget.elements.q.value)}`;}}><Search size={19}/><input name="q" placeholder="Job title, skill or company"/><button className="btn btn-primary">Explore jobs <ArrowRight size={16}/></button></form><div className="hero-proof"><div className="proof-avatars"><span>A</span><span>R</span><span>S</span><span>+</span></div><span>Helping ambitious people find their place.</span></div></div><div className="hero-art"><div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/><div className="hero-image-frame"><div className="hero-image-placeholder"><div className="placeholder-icon"><BriefcaseBusiness size={42}/></div><b>Make your next move count.</b><span>Opportunity is closer than you think.</span></div></div><div className="float-card float-card-top"><span className="float-icon green"><CheckCircle2 size={18}/></span><div><b>New opportunities</b><small>Updated every day</small></div></div><div className="float-card float-card-bottom"><span className="float-icon purple"><Users size={18}/></span><div><b>Built for your growth</b><small>People-first connections</small></div></div></div></div></section><section className="trust-strip"><div className="container trust-inner"><span>ONE PLATFORM FOR YOUR NEXT STEP</span><b><GraduationCap size={17}/> Students</b><b><BriefcaseBusiness size={17}/> Professionals</b><b><Building2 size={17}/> Growing teams</b></div></section><section className="section container" id="how-it-works"><div className="section-heading"><div><div className="eyebrow">A BETTER WAY TO GET THERE</div><h2>Your career journey,<br/>made simpler.</h2></div><p>Everything you need to move from searching to getting hired, in one focused place.</p></div><div className="feature-grid"><Feature icon={<Search/>} number="01" title="Discover opportunities" text="Find jobs and internships that match your interests, skills and goals."/><Feature icon={<UserRound/>} number="02" title="Show your potential" text="Build a profile that helps employers understand what you bring to the team."/><Feature icon={<ArrowRight/>} number="03" title="Move forward" text="Apply, follow your progress and stay connected throughout the process."/></div></section><section className="section featured-section"><div className="container"><div className="section-heading"><div><div className="eyebrow">FRESH OPPORTUNITIES</div><h2>Roles worth exploring.</h2></div><Link to="/jobs" className="text-link">View all jobs <ArrowRight size={16}/></Link></div><div className="job-grid">{featured.length ? featured.map(job=><JobCard key={getId(job)} job={job}/>) : <div className="empty-state wide-empty"><BriefcaseBusiness size={28}/><b>Opportunities are on their way</b><span>Explore all listings to find your next role.</span><Link className="btn btn-light" to="/jobs">Browse jobs</Link></div>}</div></div></section><section className="cta-section"><div className="container cta-inner"><div><div className="eyebrow light-eyebrow">READY WHEN YOU ARE</div><h2>Your next opportunity<br/>is out there.</h2><p>Start exploring and take the first step today.</p></div><Link to="/jobs" className="btn btn-white">Find your next role <ArrowRight size={16}/></Link></div></section></>;
 }
 
+
 function JobsPage() {
-  const location = useLocation(); const params = new URLSearchParams(location.search);
-  const [filters,setFilters] = useState({q:params.get("q")||"",type:"",location:"",skill:""});
-  const [jobs,setJobs] = useState([]); const [loading,setLoading] = useState(true); const [error,setError] = useState("");
-  const load = useCallback(async()=>{setLoading(true);setError("");try{const r=await api.get("/jobs",{params:{...Object.fromEntries(Object.entries(filters).filter(([,v])=>v)),keyword:filters.q}});setJobs(listFrom(unwrap(r),"jobs"));}catch(e){setError(getErrorMessage(e));}finally{setLoading(false);}},[filters]);
-  useEffect(()=>{load();},[load]);
-  return <div className="container page-section"><div className="page-heading"><div className="eyebrow">EXPLORE OPPORTUNITIES</div><h1>Find your next role.</h1><p>Search opportunities and discover where your skills can take you.</p></div><div className="search-panel"><label className="search-field"><Search size={18}/><input placeholder="Search title, company or keyword" value={filters.q} onChange={e=>setFilters({...filters,q:e.target.value})}/></label><label className="search-field"><MapPin size={18}/><input placeholder="Location" value={filters.location} onChange={e=>setFilters({...filters,location:e.target.value})}/></label><label className="select-field"><Filter size={17}/><select value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option value="">All job types</option>{["Full-time","Part-time","Internship","Contract"].map(x=><option key={x}>{x}</option>)}</select></label><button className="btn btn-primary" onClick={load}>Search jobs</button></div><div className="results-heading"><b>{loading?"Searching…":`${jobs.length} opportunities found`}</b><span>Latest opportunities</span></div>{error&&<Notice type="error" text={error}/ >}{loading?<Loading/>:jobs.length?<div className="job-list">{jobs.map(job=><JobCard key={getId(job)} job={job} horizontal/>)}</div>:<Empty title="No matching opportunities" text="Try changing your search terms or filters."/>}</div>;
+    const location = useLocation();
+    const params = new URLSearchParams(location.search);
+
+    const [filters, setFilters] = useState({
+        q: params.get("q") || "",
+        type: "",
+        location: "",
+        skill: ""
+    });
+
+    const [jobs, setJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    // Pagination state
+    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
+
+    // Fetch jobs using the current filters and page
+    const load = useCallback(async (requestedPage = 1) => {
+        setLoading(true);
+        setError("");
+
+        try {
+            const searchParams = Object.fromEntries(
+                Object.entries(filters).filter(
+                    ([key, value]) => key !== "q" && value
+                )
+            );
+
+            if (filters.q.trim()) {
+                searchParams.keyword = filters.q.trim();
+            }
+
+            searchParams.page = requestedPage;
+            searchParams.limit = 10;
+
+            const response = await api.get("/jobs", {
+                params: searchParams
+            });
+
+            const data = unwrap(response);
+
+            setJobs(listFrom(data, "jobs"));
+            setPagination(data.pagination || null);
+
+        } catch (err) {
+            setError(getErrorMessage(err));
+            setJobs([]);
+            setPagination(null);
+        } finally {
+            setLoading(false);
+        }
+    }, [filters]);
+
+    // Reload whenever filters or page changes
+    useEffect(() => {
+        load(page);
+    }, [load, page]);
+
+    // Update filters and reset pagination
+    const updateFilter = (key, value) => {
+        setFilters(previous => ({
+            ...previous,
+            [key]: value
+        }));
+
+        setPage(1);
+    };
+
+    return (
+        <div className="container page-section">
+
+            <div className="page-heading">
+                <div className="eyebrow">
+                    EXPLORE OPPORTUNITIES
+                </div>
+
+                <h1>Find your next role.</h1>
+
+                <p>
+                    Search opportunities and discover where your skills
+                    can take you.
+                </p>
+            </div>
+
+            {/* Search and filters */}
+            <div className="search-panel">
+
+                <label className="search-field">
+                    <Search size={18} />
+
+                    <input
+                        placeholder="Search title, company or keyword"
+                        value={filters.q}
+                        onChange={e => updateFilter("q", e.target.value)}
+                    />
+                </label>
+
+                <label className="search-field">
+                    <MapPin size={18} />
+
+                    <input
+                        placeholder="Location"
+                        value={filters.location}
+                        onChange={e => updateFilter("location", e.target.value)}
+                    />
+                </label>
+
+                <label className="select-field">
+                    <Filter size={17} />
+
+                    <select
+                        value={filters.type}
+                        onChange={e => updateFilter("type", e.target.value)}
+                    >
+                        <option value="">All job types</option>
+
+                        {[
+                            "Full-time",
+                            "Part-time",
+                            "Internship",
+                            "Contract"
+                        ].map(type => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                        if (page === 1) {
+                            load(1);
+                        } else {
+                            setPage(1);
+                        }
+                    }}
+                >
+                    Search jobs
+                </button>
+
+            </div>
+
+            {/* Results count */}
+            <div className="results-heading">
+                <b>
+                    {loading
+                        ? "Searching…"
+                        : `${pagination?.totalRecords ?? jobs.length} opportunities found`
+                    }
+                </b>
+
+                <span>Latest opportunities</span>
+            </div>
+
+            {error && (
+                <Notice
+                    type="error"
+                    text={error}
+                />
+            )}
+
+            {/* Job listings */}
+            {loading ? (
+                <Loading />
+            ) : jobs.length > 0 ? (
+                <>
+                    <div className="job-list">
+                        {jobs.map(job => (
+                            <JobCard
+                                key={getId(job)}
+                                job={job}
+                                horizontal
+                            />
+                        ))}
+                    </div>
+
+                    {/* Pagination controls */}
+                    <Pagination
+                        currentPage={pagination?.currentPage || page}
+                        totalPages={pagination?.totalPages || 1}
+                        onPageChange={setPage}
+                    />
+                </>
+            ) : (
+                <Empty
+                    title="No matching opportunities"
+                    text="Try changing your search terms or filters."
+                />
+            )}
+
+        </div>
+    );
 }
 
 function JobCard({job,horizontal=false}) { const company=job.company?.name || job.companyName || "Company"; return <article className={`job-card ${horizontal?"job-card-horizontal":""}`}><div className="job-card-top"><div className="company-logo">{company[0]?.toUpperCase()}</div><span className="job-type">{job.type || "Opportunity"}</span></div><h3><Link to={`/jobs/${getId(job)}`}>{job.title}</Link></h3><div className="company-name">{company}</div><p className="job-description">{job.description || "Explore this opportunity and learn more about the role."}</p><div className="job-meta"><span><MapPin size={14}/>{job.location || "Location not specified"}</span><span><Clock3 size={14}/>{dateText(job.deadline)}</span></div><div className="job-card-bottom"><b>{money(job.salary)}</b><Link to={`/jobs/${getId(job)}`} className="text-link">View role <ArrowRight size={15}/></Link></div></article>; }

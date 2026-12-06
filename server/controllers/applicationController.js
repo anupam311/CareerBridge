@@ -1,6 +1,10 @@
 import Application from "../models/Application.js";
 import Job from "../models/Job.js";
 import CandidateProfile from "../models/CandidateProfile.js";
+import {
+    getPagination,
+    getPaginationMetadata
+} from "../utils/pagination.js";
 
 export const applyForJob = async (req, res) => {
     try {
@@ -92,23 +96,52 @@ export const applyForJob = async (req, res) => {
 
 export const getMyApplications = async (req, res) => {
     try {
-        const applications = await Application.find({
+        const { page, limit, skip } = getPagination(req.query);
+
+        const filter = {
             candidate: req.user.id
-        })
-            .populate({
-                path: "job",
-                select: "title type location salary deadline status company",
-                populate: {
-                    path: "company",
-                    select: "name logoUrl location"
-                }
+        };
+
+        const [
+            applications,
+            totalApplications,
+            shortlistedApplications
+        ] = await Promise.all([
+            Application.find(filter)
+                .populate({
+                    path: "job",
+                    select: "title type location salary deadline status company",
+                    populate: {
+                        path: "company",
+                        select: "name logoUrl location"
+                    }
+                })
+                .sort({ appliedAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Application.countDocuments(filter),
+
+            Application.countDocuments({
+                ...filter,
+                status: "shortlisted"
             })
-            .sort({ appliedAt: -1 });
+        ]);
 
         return res.status(200).json({
             success: true,
-            count: applications.length,
-            applications
+            count: totalApplications,
+            totalApplications,
+            stats: {
+                totalApplications,
+                shortlistedApplications
+            },
+            applications,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalApplications
+            )
         });
 
     } catch (error) {

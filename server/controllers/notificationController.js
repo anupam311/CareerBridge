@@ -1,23 +1,47 @@
 import Notification from "../models/Notification.js";
+import {
+    getPagination,
+    getPaginationMetadata
+} from "../utils/pagination.js";
 
 export const getMyNotifications = async (req, res) => {
     try {
-        const notifications = await Notification.find({
-            user: req.user.id
-        })
-            .populate("relatedApplication", "status appliedAt")
-            .sort({ createdAt: -1 });
+        const { page, limit, skip } = getPagination(req.query);
 
-        const unreadCount = await Notification.countDocuments({
-            user: req.user.id,
-            isRead: false
-        });
+        const filter = {
+            user: req.user.id
+        };
+
+        const [
+            notifications,
+            totalNotifications,
+            unreadCount
+        ] = await Promise.all([
+            Notification.find(filter)
+                .populate("relatedApplication", "status appliedAt")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Notification.countDocuments(filter),
+
+            Notification.countDocuments({
+                ...filter,
+                isRead: false
+            })
+        ]);
 
         return res.status(200).json({
             success: true,
+            count: totalNotifications,
+            totalNotifications,
             unreadCount,
-            count: notifications.length,
-            notifications
+            notifications,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalNotifications
+            )
         });
 
     } catch (error) {

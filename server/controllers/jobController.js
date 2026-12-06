@@ -1,5 +1,9 @@
 import Job from "../models/Job.js";
 import Company from "../models/Company.js";
+import {
+    getPagination,
+    getPaginationMetadata
+} from "../utils/pagination.js";
 
 export const createJob = async (req, res) => {
     try {
@@ -119,14 +123,40 @@ export const getMyJobs = async (req, res) => {
             });
         }
 
-        const jobs = await Job.find({
+        const { page, limit, skip } = getPagination(req.query);
+
+        const filter = {
             company: company._id
-        }).sort({ createdAt: -1 });
+        };
+
+        const [jobs, totalJobs, publishedJobs] = await Promise.all([
+            Job.find(filter)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Job.countDocuments(filter),
+
+            Job.countDocuments({
+                ...filter,
+                status: "published"
+            })
+        ]);
 
         return res.status(200).json({
             success: true,
-            count: jobs.length,
-            jobs
+            count: totalJobs,
+            totalJobs,
+            stats: {
+                totalJobs,
+                publishedJobs
+            },
+            jobs,
+            pagination: getPaginationMetadata(
+                page,
+                limit,
+                totalJobs
+            )
         });
 
     } catch (error) {
@@ -337,6 +367,53 @@ export const deleteJob = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Unable to delete job"
+        });
+    }
+};
+
+export const getMyJobById = async (req, res) => {
+    try {
+        const company = await Company.findOne({
+            owner: req.user.id
+        });
+
+        if (!company) {
+            return res.status(404).json({
+                success: false,
+                message: "Company profile not found"
+            });
+        }
+
+        const job = await Job.findOne({
+            _id: req.params.id,
+            company: company._id
+        }).populate("company");
+
+        if (!job) {
+            return res.status(404).json({
+                success: false,
+                message: "Job not found or access denied"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            job
+        });
+
+    } catch (error) {
+        if (error.name === "CastError") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid job ID"
+            });
+        }
+
+        console.error("Get My Job Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve job"
         });
     }
 };

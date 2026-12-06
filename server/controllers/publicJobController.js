@@ -1,4 +1,5 @@
 import Job from "../models/Job.js";
+import {getPaginationMetadata} from "../utils/pagination.js";
 
 export const getPublicJobs = async (req, res) => {
     try {
@@ -63,7 +64,13 @@ export const getPublicJobs = async (req, res) => {
             totalJobs,
             currentPage,
             totalPages: Math.ceil(totalJobs / pageSize),
-            jobs
+            jobs,
+
+            pagination: getPaginationMetadata(
+                currentPage,
+                pageSize,
+                totalJobs
+            )
         });
 
     } catch (error) {
