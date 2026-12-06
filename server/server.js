@@ -1,7 +1,6 @@
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
-import dns from "node:dns";
 
 import connectDB from "./config/db.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -17,8 +16,6 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 
 dotenv.config();
-
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const app = express();
 
