@@ -2,6 +2,11 @@
 
 CareerBridge is a MERN-stack web application that connects job seekers with employers. Candidates can create profiles, explore job and internship opportunities, and submit applications. Employers can manage company profiles, publish job listings, and review applications. Administrators can monitor and manage the platform.
 
+## Live Demo
+*Note: Refer to the below given credentials for better demo experience*
+
+https://career-bridge-svo7.vercel.app
+
 ## Demo Login Credentials
 
 **Common Password for All Demo Accounts:** `CareerBridgeDemo@2026`
@@ -11,7 +16,8 @@ Use the following accounts to test the application:
 | Account Type | Email | Password |
 |---|---|---|
 | Candidate | `candidate01@demo.careerbridge.test` | `CareerBridgeDemo@2026` |
-| Employee / Employer | `employer01@demo.careerbridge.test` | `CareerBridgeDemo@2026` |
+| Employer | `employer01@demo.careerbridge.test` | `CareerBridgeDemo@2026` |
+| Admin | `admin@demo.careerbridge.test` | `CareerBridgeDemo@2026` |
 
 **Important:** These are demo accounts. They are available after the demo database has been seeded. Use the candidate account to test job searching and applications, and the employer account to test job posting and applicant management.
 
