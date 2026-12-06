@@ -1,122 +1,42 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./AuthContext.jsx";
+import { roleHome } from "./utils.js";
+import { PublicLayout, ProtectedLayout, RoleGuard } from "./components/Layouts.jsx";
+import { HomePage, JobsPage, JobDetailsPage, AuthPage } from "./pages/PublicPages.jsx";
+import { CandidateDashboard, CandidateProfilePage, CandidateApplicationsPage, NotificationsPage } from "./pages/CandidatePages.jsx";
+import { EmployerDashboard, CompanyPage, EmployerJobsPage, JobFormPage, ApplicantsPage } from "./pages/EmployerPages.jsx";
+import { AdminDashboard, AdminUsersPage, AdminCompaniesPage, AdminJobsPage } from "./pages/AdminPages.jsx";
+import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 
 function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+  const { user, loading } = useAuth();
+  if (loading) return <div className="screen-center"><div className="spinner" /><span>Preparing your workspace…</span></div>;
+  return <div className="app-shell"><Routes>
+    <Route element={<PublicLayout />}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/jobs" element={<JobsPage />} />
+      <Route path="/jobs/:id" element={<JobDetailsPage />} />
+      <Route path="/login" element={user ? <Navigate to={roleHome[user.role] || "/"} replace /> : <AuthPage mode="login" />} />
+      <Route path="/register" element={user ? <Navigate to={roleHome[user.role] || "/"} replace /> : <AuthPage mode="register" />} />
+    </Route>
+    <Route element={<ProtectedLayout /> }>
+      <Route path="/candidate" element={<RoleGuard role="candidate"><CandidateDashboard /></RoleGuard>} />
+      <Route path="/candidate/profile" element={<RoleGuard role="candidate"><CandidateProfilePage /></RoleGuard>} />
+      <Route path="/candidate/applications" element={<RoleGuard role="candidate"><CandidateApplicationsPage /></RoleGuard>} />
+      <Route path="/candidate/notifications" element={<RoleGuard role="candidate"><NotificationsPage /></RoleGuard>} />
+      <Route path="/employer" element={<RoleGuard role="employer"><EmployerDashboard /></RoleGuard>} />
+      <Route path="/employer/company" element={<RoleGuard role="employer"><CompanyPage /></RoleGuard>} />
+      <Route path="/employer/jobs" element={<RoleGuard role="employer"><EmployerJobsPage /></RoleGuard>} />
+      <Route path="/employer/jobs/new" element={<RoleGuard role="employer"><JobFormPage /></RoleGuard>} />
+      <Route path="/employer/jobs/:id/edit" element={<RoleGuard role="employer"><JobFormPage /></RoleGuard>} />
+      <Route path="/employer/jobs/:id/applicants" element={<RoleGuard role="employer"><ApplicantsPage /></RoleGuard>} />
+      <Route path="/admin" element={<RoleGuard role="admin"><AdminDashboard /></RoleGuard>} />
+      <Route path="/admin/users" element={<RoleGuard role="admin"><AdminUsersPage /></RoleGuard>} />
+      <Route path="/admin/companies" element={<RoleGuard role="admin"><AdminCompaniesPage /></RoleGuard>} />
+      <Route path="/admin/jobs" element={<RoleGuard role="admin"><AdminJobsPage /></RoleGuard>} />
+    </Route>
+    <Route path="*" element={<NotFoundPage />} />
+  </Routes></div>;
 }
 
-export default App
+export default App;
