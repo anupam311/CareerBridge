@@ -140,41 +140,6 @@ export const getMyJobs = async (req, res) => {
 };
 
 
-export const getJobById = async (req, res) => {
-    try {
-        const job = await Job.findById(req.params.id)
-            .populate("company", "name description website location logoUrl");
-
-        if (!job) {
-            return res.status(404).json({
-                success: false,
-                message: "Job not found"
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            job
-        });
-
-    } catch (error) {
-        if (error.name === "CastError") {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid job ID"
-            });
-        }
-
-        console.error("Get Job Error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Unable to retrieve job"
-        });
-    }
-};
-
-
 export const updateJob = async (req, res) => {
     try {
         const company = await Company.findOne({

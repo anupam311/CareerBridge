@@ -3,7 +3,6 @@ import express from "express";
 import {
     createJob,
     getMyJobs,
-    getJobById,
     updateJob,
     updateJobStatus,
     deleteJob
@@ -19,7 +18,6 @@ router.use(authorizeRoles("employer"));
 
 router.post("/", createJob);
 router.get("/my-jobs", getMyJobs);
-router.get("/:id", getJobById);
 router.put("/:id", updateJob);
 router.patch("/:id/status", updateJobStatus);
 router.delete("/:id", deleteJob);
